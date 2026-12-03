@@ -126,6 +126,13 @@ typedef struct {
     const char *callback_url;
     /** -1 omit, 1 use form-encoded POST for /validate */
     int use_post;
+    /**
+     * -1 omit, 0 false, 1 true. Sent as await=true|false on a single validate
+     * (GET and POST), never on /validatebatch. It only takes effect with
+     * domain_info set to 1 and can add up to about 30 s to the call: keep the
+     * HTTP timeout at 60 s or more (the default is 120 s).
+     */
+    int await_domain_info;
 } ZBValidateOptions;
 
 /**

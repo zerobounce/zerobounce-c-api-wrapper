@@ -413,13 +413,38 @@ The Find Email and Domain Search callbacks are the exception: the SDK calls `zb_
 ZBValidateOptions options = new_validate_options();
 options.timeout = 30;                 /* 3-60 seconds */
 options.activity_data = 1;            /* fills active_in_days / active_first_seen */
-options.domain_info = 1;              /* fills domain_website_exists / domain_registrant_company_name */
+options.domain_info = 1;              /* fills domain_website_exists / domain_registrant_company_name /
+                                             domain_detected_services */
+options.await_domain_info = 1;        /* waits for the domain lookup; needs domain_info = 1 */
 options.greylist_processing = 1;
 options.callback_url = "https://example.com/greylist";
 options.use_post = 1;                 /* form-encoded POST /v2/validate instead of GET */
 
 validate_email_with_options(zb, "<EMAIL>", "", &options, on_validate, on_error);
 ```
+
+With `domain_info` on, `domain_website_exists` is `"true"`, `"false"` or `"unchecked"`, and
+`domain_registrant_company_name` is the company name or `"not_found"`.
+`domain_detected_services` is `NULL` when the API leaves it out, otherwise a
+`ZBDomainDetectedServices*` whose `integrations` and `services` vectors hold entries with
+`name`, `key` and `category`:
+
+```c
+static void on_validate(ZBValidateResponse response) {
+    if (response.domain_detected_services) {
+        ZBDetectedServiceVector *services = &response.domain_detected_services->services;
+        for (int i = 0; i < services->size; i++) {
+            printf("%s (%s)\n", services->data[i].name, services->data[i].category);
+        }
+    }
+    zb_validate_response_free(&response);   /* frees domain_detected_services too */
+}
+```
+
+`await_domain_info` only takes effect together with `domain_info = 1`. It makes the call wait
+for the domain lookup, which can add up to about 30 s, so keep the HTTP timeout at 60 s or
+more (the default is 120 s). It is sent on a single validate only (GET and POST), never on
+`validate_email_batch`.
 
 `callback_url` is where the greylist retry posts its result, so it is rejected
 without `greylist_processing = 1` — before any request is sent. While that retry

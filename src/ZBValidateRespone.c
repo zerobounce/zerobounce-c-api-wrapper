@@ -79,6 +79,182 @@ ZBValidateSubStatus sub_status_from_string(const char* string) {
     return None;
 }
 
+/* ZBDetectedService / ZBDomainDetectedServices */
+
+static void zb_detected_vector_free(ZBDetectedServiceVector* vector) {
+    for (int i = 0; i < vector->size; i++) {
+        free(vector->data[i].name);
+        free(vector->data[i].key);
+        free(vector->data[i].category);
+    }
+    free(vector->data);
+    vector->data = NULL;
+    vector->size = 0;
+}
+
+static ZBDetectedServiceVector zb_detected_vector_from_json(
+    const json_object* parent, const char* key, const char* path
+) {
+    ZBDetectedServiceVector vector = { NULL, 0 };
+    json_object* list = NULL;
+    if (!json_object_object_get_ex(parent, key, &list) || list == NULL) {
+        return vector;
+    }
+    if (!json_object_is_type(list, json_type_array)) {
+        zb_shape_mismatch(path);
+        return vector;
+    }
+    size_t count = json_object_array_length(list);
+    if (count == 0) {
+        return vector;
+    }
+    vector.data = (ZBDetectedService*) calloc(count, sizeof(ZBDetectedService));
+    if (!vector.data) {
+        fprintf(stderr, "Memory allocation failed.\n");
+        exit(EXIT_FAILURE);
+    }
+    vector.size = (int) count;
+    for (size_t i = 0; i < count; i++) {
+        json_object* item = json_object_array_get_idx(list, i);
+        if (!json_object_is_type(item, json_type_object)) {
+            zb_shape_mismatch(path);
+            vector.data[i].name = zb_dup_empty();
+            vector.data[i].key = zb_dup_empty();
+            vector.data[i].category = zb_dup_empty();
+            continue;
+        }
+        vector.data[i].name = get_json_string_copy(item, "name", "");
+        vector.data[i].key = get_json_string_copy(item, "key", "");
+        vector.data[i].category = get_json_string_copy(item, "category", "");
+    }
+    return vector;
+}
+
+static int zb_detected_vector_copy(ZBDetectedServiceVector* to, const ZBDetectedServiceVector* from) {
+    to->data = NULL;
+    to->size = 0;
+    if (from->size <= 0) {
+        return 1;
+    }
+    to->data = (ZBDetectedService*) calloc((size_t) from->size, sizeof(ZBDetectedService));
+    if (!to->data) {
+        return 0;
+    }
+    to->size = from->size;
+    for (int i = 0; i < from->size; i++) {
+        to->data[i].name = strdup(from->data[i].name ? from->data[i].name : "");
+        to->data[i].key = strdup(from->data[i].key ? from->data[i].key : "");
+        to->data[i].category = strdup(from->data[i].category ? from->data[i].category : "");
+        if (!to->data[i].name || !to->data[i].key || !to->data[i].category) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static int zb_detected_vector_compare(const ZBDetectedServiceVector* a, const ZBDetectedServiceVector* b) {
+    if (a->size != b->size) {
+        return 0;
+    }
+    for (int i = 0; i < a->size; i++) {
+        if (strcmp(a->data[i].name, b->data[i].name) != 0 ||
+            strcmp(a->data[i].key, b->data[i].key) != 0 ||
+            strcmp(a->data[i].category, b->data[i].category) != 0) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static bool zb_detected_vector_append_text(
+    StringVector* out, const ZBDetectedServiceVector* vector
+) {
+    string_vector_append(out, "[");
+    for (int i = 0; i < vector->size; i++) {
+        const ZBDetectedService* s = vector->data + i;
+        int n = snprintf(NULL, 0, "%sZBDetectedService{name='%s',key='%s',category='%s'}",
+            i ? "," : "", s->name, s->key, s->category);
+        if (n < 0) {
+            return false;
+        }
+        char* item = (char*) malloc((size_t) n + 1);
+        if (!item) {
+            return false;
+        }
+        snprintf(item, (size_t) n + 1, "%sZBDetectedService{name='%s',key='%s',category='%s'}",
+            i ? "," : "", s->name, s->key, s->category);
+        string_vector_append(out, item);
+        free(item);
+    }
+    string_vector_append(out, "]");
+    return true;
+}
+
+ZBDomainDetectedServices* zb_domain_detected_services_from_json(const json_object* j) {
+    if (!j || !json_object_is_type(j, json_type_object)) {
+        /* E7: domain_detected_services is an object. */
+        zb_shape_mismatch("domain_detected_services");
+        return NULL;
+    }
+    ZBDomainDetectedServices* r = (ZBDomainDetectedServices*) calloc(1, sizeof(*r));
+    if (!r) {
+        fprintf(stderr, "Memory allocation failed.\n");
+        exit(EXIT_FAILURE);
+    }
+    r->integrations = zb_detected_vector_from_json(j, "integrations", "domain_detected_services.integrations");
+    r->services = zb_detected_vector_from_json(j, "services", "domain_detected_services.services");
+    return r;
+}
+
+ZBDomainDetectedServices* zb_domain_detected_services_copy(const ZBDomainDetectedServices* instance) {
+    if (!instance) {
+        return NULL;
+    }
+    ZBDomainDetectedServices* r = (ZBDomainDetectedServices*) calloc(1, sizeof(*r));
+    if (!r) {
+        fprintf(stderr, "Memory allocation failed.\n");
+        exit(EXIT_FAILURE);
+    }
+    if (!zb_detected_vector_copy(&r->integrations, &instance->integrations) ||
+        !zb_detected_vector_copy(&r->services, &instance->services)) {
+        fprintf(stderr, "Memory allocation failed.\n");
+        exit(EXIT_FAILURE);
+    }
+    return r;
+}
+
+void zb_domain_detected_services_free(ZBDomainDetectedServices* instance) {
+    if (!instance) {
+        return;
+    }
+    zb_detected_vector_free(&instance->integrations);
+    zb_detected_vector_free(&instance->services);
+    free(instance);
+}
+
+int zb_domain_detected_services_compare(const ZBDomainDetectedServices* a, const ZBDomainDetectedServices* b) {
+    if (!a || !b) {
+        return a == b;
+    }
+    return zb_detected_vector_compare(&a->integrations, &b->integrations) &&
+        zb_detected_vector_compare(&a->services, &b->services);
+}
+
+char* zb_domain_detected_services_to_string(const ZBDomainDetectedServices* instance) {
+    if (!instance) {
+        return strdup("null");
+    }
+    StringVector parts = string_vector_init();
+    string_vector_append(&parts, "ZBDomainDetectedServices{integrations=");
+    bool ok = zb_detected_vector_append_text(&parts, &instance->integrations);
+    string_vector_append(&parts, ", services=");
+    ok = ok && zb_detected_vector_append_text(&parts, &instance->services);
+    string_vector_append(&parts, "}");
+    char* text = ok ? concatenate_strings(&parts, "") : NULL;
+    string_vector_free(&parts);
+    return text;
+}
+
 ZBValidateResponse new_zb_validate_response(void) {
     ZBValidateResponse response;
 
@@ -109,6 +285,7 @@ ZBValidateResponse new_zb_validate_response(void) {
     response.domain_website_exists = zb_dup_empty();
     response.domain_registrant_company_name = zb_dup_empty();
     response.message = zb_dup_empty();
+    response.domain_detected_services = NULL;
 
     return response;
 }
@@ -142,7 +319,13 @@ char* zb_validate_response_to_string(ZBValidateResponse* response) {
         ", domain_website_exists='%s'"
         ", domain_registrant_company_name='%s'"
         ", message='%s'"
+        ", domain_detected_services=%s"
         "}";
+
+    char* services_text = zb_domain_detected_services_to_string(response->domain_detected_services);
+    if (!services_text) {
+        return NULL;
+    }
 
     int size = snprintf(
         NULL, 0, serialization,
@@ -172,15 +355,18 @@ char* zb_validate_response_to_string(ZBValidateResponse* response) {
         response->error,
         response->domain_website_exists,
         response->domain_registrant_company_name,
-        response->message
+        response->message,
+        services_text
     );
 
     if (size < 0) {
+        free(services_text);
         return NULL;
     }
 
     char* buffer = (char*) malloc(size + 1);
     if (!buffer) {
+        free(services_text);
         return NULL;
     }
 
@@ -212,8 +398,10 @@ char* zb_validate_response_to_string(ZBValidateResponse* response) {
         response->error,
         response->domain_website_exists,
         response->domain_registrant_company_name,
-        response->message
+        response->message,
+        services_text
     );
+    free(services_text);
     return buffer;
 }
 
@@ -281,6 +469,12 @@ ZBValidateResponse zb_validate_response_from_json(const json_object* j) {
     /* A repeated greylist_processing request answers with nothing but this. */
     r.message = get_json_string_copy(j, "Message", "");
 
+    json_object* services_obj = NULL;
+    if (json_object_object_get_ex(j, "domain_detected_services", &services_obj)
+        && services_obj != NULL) {
+        r.domain_detected_services = zb_domain_detected_services_from_json(services_obj);
+    }
+
     return r;
 }
 
@@ -330,6 +524,8 @@ void zb_validate_response_free(ZBValidateResponse* instance) {
     instance->domain_registrant_company_name = NULL;
     free(instance->message);
     instance->message = NULL;
+    zb_domain_detected_services_free(instance->domain_detected_services);
+    instance->domain_detected_services = NULL;
 }
 
 int compare_zb_validate_response(const ZBValidateResponse* response1, const ZBValidateResponse* response2) {
@@ -360,5 +556,7 @@ int compare_zb_validate_response(const ZBValidateResponse* response1, const ZBVa
         strcmp(response1->error, response2->error) == 0 &&
         strcmp(response1->domain_website_exists, response2->domain_website_exists) == 0 &&
         strcmp(response1->domain_registrant_company_name, response2->domain_registrant_company_name) == 0 &&
-        strcmp(response1->message, response2->message) == 0;
+        strcmp(response1->message, response2->message) == 0 &&
+        zb_domain_detected_services_compare(
+            response1->domain_detected_services, response2->domain_detected_services);
 }

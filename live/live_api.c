@@ -412,6 +412,7 @@ static void validation_spend(void) {
     options.activity_data = 1;
     options.verify_plus = 1;
     options.domain_info = 1;
+    options.await_domain_info = 1;
     options.greylist_processing = 1;
     options.callback_url = CALLBACK;
     validate_email_with_options(zb, SANDBOX, "", &options, on_validate, on_error);

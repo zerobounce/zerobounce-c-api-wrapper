@@ -5,6 +5,39 @@
 
 #include <json.h>
 
+/** One detected service: name, key and category, all strings. */
+typedef struct {
+    char* name;
+    char* key;
+    char* category;
+} ZBDetectedService;
+
+typedef struct {
+    ZBDetectedService* data;
+    int size;
+} ZBDetectedServiceVector;
+
+/** The domain_detected_services object of a validate result. */
+typedef struct {
+    ZBDetectedServiceVector integrations;
+    ZBDetectedServiceVector services;
+} ZBDomainDetectedServices;
+
+/** Parses the object (strict: wrong types report a shape error). NULL for a non-object. Free with zb_domain_detected_services_free. */
+ZBDomainDetectedServices* zb_domain_detected_services_from_json(const json_object* j);
+
+/** Deep copy; NULL in, NULL out. */
+ZBDomainDetectedServices* zb_domain_detected_services_copy(const ZBDomainDetectedServices* instance);
+
+/** Frees the object and its lists. NULL-safe. */
+void zb_domain_detected_services_free(ZBDomainDetectedServices* instance);
+
+/** 1 if equal (both NULL counts as equal), 0 otherwise. */
+int zb_domain_detected_services_compare(const ZBDomainDetectedServices* a, const ZBDomainDetectedServices* b);
+
+/** Heap string, or NULL on allocation failure. NULL instance gives "null". */
+char* zb_domain_detected_services_to_string(const ZBDomainDetectedServices* instance);
+
 /**
  * Enum that lists all the possible statuses of the email validation result.
  */
@@ -110,6 +143,13 @@ typedef struct {
      * running. The API spells this key "Message".
      */
     char* message;
+    /**
+     * Returned with domain_info set to true (and await_domain_info for the
+     * full answer). NULL when the key is absent or null; a null list inside
+     * it reads as empty. Owned by the response; zb_validate_response_free
+     * frees it.
+     */
+    ZBDomainDetectedServices* domain_detected_services;
 } ZBValidateResponse;
 
 /**

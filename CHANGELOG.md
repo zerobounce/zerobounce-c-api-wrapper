@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrading
+
+- **Source compatible, binary layout changed:** `ZBValidateOptions` (`await_domain_info` appended) and `ZBValidateResponse` (`domain_detected_services` appended) each grew, so a shared library (`.so`, `.dylib`, `.dll`) or binary built against the 3.2.0 headers must be rebuilt (a `FetchContent` build always is).
+- **Positional initialisers:** a positional `ZBValidateOptions` initialiser written for 3.2.0 (7 members) now leaves `await_domain_info` at 0 and sends `await=false`. Use `new_validate_options()` or designated initialisers instead.
+
+### Added
+
+- `ZBValidateOptions.await_domain_info` (-1 omit, 0, 1, appended after `use_post`; `new_validate_options()` sets -1). Sent as `await=true|false` on a single validate, GET and POST, never on `/validatebatch`. It only takes effect with `domain_info`, and can add up to about 30 s.
+- `ZBValidateResponse.domain_detected_services`, a `ZBDomainDetectedServices*` with `integrations` and `services` vectors of `ZBDetectedService` (`name`, `key`, `category`). `NULL` when the key is absent or null. Freed by `zb_validate_response_free`, deep-copied and freed in batch rows.
+- Documented the `domain_info` values: `domain_website_exists` is `"true"`, `"false"` or `"unchecked"`, and `domain_registrant_company_name` is `"not_found"` when unknown.
+
 ## [3.2.0] - 2026-11-18
 
 ### Upgrading

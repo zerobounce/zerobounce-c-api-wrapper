@@ -423,7 +423,7 @@ GetFileOptions new_get_file_options(void) {
 }
 
 ZBValidateOptions new_validate_options(void) {
-    ZBValidateOptions o = { -1, -1, -1, -1, -1, NULL, -1 };
+    ZBValidateOptions o = { -1, -1, -1, -1, -1, NULL, -1, -1 };
     return o;
 }
 
@@ -468,6 +468,12 @@ static bool zb_append_validate_extras(char **target, const ZBValidateOptions *op
     if (options->domain_info >= 0) {
         if (!zb_url_append_suffix(
                 target, options->domain_info ? "&domain_info=true" : "&domain_info=false")) {
+            return false;
+        }
+    }
+    if (options->await_domain_info >= 0) {
+        if (!zb_url_append_suffix(
+                target, options->await_domain_info ? "&await=true" : "&await=false")) {
             return false;
         }
     }

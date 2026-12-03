@@ -138,6 +138,8 @@ void validate_response_vector_append(ValidateResponseVector* vector, const ZBVal
     vector->data[vector->size].domain_website_exists = strdup(response.domain_website_exists);
     vector->data[vector->size].domain_registrant_company_name = strdup(response.domain_registrant_company_name);
     vector->data[vector->size].message = strdup(response.message);
+    vector->data[vector->size].domain_detected_services =
+        zb_domain_detected_services_copy(response.domain_detected_services);
     vector->size++;
 }
 
@@ -166,6 +168,7 @@ void validate_response_vector_free(ValidateResponseVector* vector) {
         free(vector->data[i].domain_website_exists);
         free(vector->data[i].domain_registrant_company_name);
         free(vector->data[i].message);
+        zb_domain_detected_services_free(vector->data[i].domain_detected_services);
     }
     free(vector->data);
     vector->data = NULL;

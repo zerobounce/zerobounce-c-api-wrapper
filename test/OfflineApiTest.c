@@ -1026,17 +1026,20 @@ void test_offline_validate_new_options(void) {
     validate_email_with_options(zb, "a@example.com", "", &options, on_validate, on_error);
     OfflineRequest request = only_request();
     TEST_ASSERT_NULL(strstr(request.query, "domain_info"));
+    TEST_ASSERT_NULL(strstr(request.query, "await"));
     TEST_ASSERT_NULL(strstr(request.query, "greylist_processing"));
     TEST_ASSERT_NULL(strstr(request.query, "callback_url"));
 
     reset_offline();
     options.domain_info = 1;
+    options.await_domain_info = 1;
     options.greylist_processing = 1;
     options.callback_url = "https://example.com/greylist";
     validate_email_with_options(zb, "a@example.com", "", &options, on_validate, on_error);
     request = only_request();
     /* Booleans go on the wire as the strings "true"/"false". */
     TEST_ASSERT_NOT_NULL(strstr(request.query, "domain_info=true"));
+    TEST_ASSERT_NOT_NULL(strstr(request.query, "&await=true"));
     TEST_ASSERT_NOT_NULL(strstr(request.query, "greylist_processing=true"));
     TEST_ASSERT_NOT_NULL(strstr(request.query, "callback_url="));
 
@@ -1047,7 +1050,36 @@ void test_offline_validate_new_options(void) {
     request = only_request();
     TEST_ASSERT_EQUAL_STRING("POST", request.method);
     TEST_ASSERT_NOT_NULL(strstr(request.body, "domain_info=false"));
+    TEST_ASSERT_NOT_NULL(strstr(request.body, "&await=true"));
     TEST_ASSERT_NOT_NULL(strstr(request.body, "callback_url="));
+
+    /* await=false is sent too, on GET and POST. */
+    reset_offline();
+    options.await_domain_info = 0;
+    validate_email_with_options(zb, "a@example.com", "", &options, on_validate, on_error);
+    request = only_request();
+    TEST_ASSERT_NOT_NULL(strstr(request.body, "&await=false"));
+    reset_offline();
+    options.use_post = -1;
+    validate_email_with_options(zb, "a@example.com", "", &options, on_validate, on_error);
+    request = only_request();
+    TEST_ASSERT_NOT_NULL(strstr(request.query, "&await=false"));
+}
+
+void test_offline_batch_never_sends_await(void) {
+    reset_offline();
+    ZeroBounce *zb = client_with("batch-key");
+    EmailToValidateVector emails = email_to_validate_vector_init();
+    ZBEmailToValidate a = {"a@example.com", ""};
+    email_to_validate_vector_append(&emails, a);
+    ZBValidateOptions options = new_validate_options();
+    options.domain_info = 1;
+    options.await_domain_info = 1;
+    validate_email_batch_with_options(zb, emails, &options, on_batch, on_error);
+    OfflineRequest request = only_request();
+    TEST_ASSERT_NULL(strstr(request.body, "await"));
+    TEST_ASSERT_NULL(strstr(request.query, "await"));
+    email_to_validate_vector_free(&emails);
 }
 
 void test_offline_callback_url_requires_greylist(void) {
@@ -3823,6 +3855,10 @@ static int g_shape_field_count;
 
 static void add_shape_field(const char *name, size_t len) {
     if (len == 0 || len >= sizeof(g_shape_fields[0])) return;
+    /* An object field: {} is the right type for it, so the {} probe cannot
+       reject it. Its wrong types and its entries' fields are probed in the
+       nested row below and in test_validate_response_rejects_wrong_domain_detected_services_types. */
+    if (len == strlen("domain_detected_services") && strncmp(name, "domain_detected_services", len) == 0) return;
     for (int i = 0; i < g_shape_field_count; i++) {
         if (strlen(g_shape_fields[i]) == len && strncmp(g_shape_fields[i], name, len) == 0) return;
     }
@@ -3953,6 +3989,10 @@ void test_offline_every_field_a_model_reads_is_type_checked(void) {
                 used += (size_t)snprintf(one + used, 1024 - used,
                     ",\"other_domain_formats\":[{\"%s\":{}}]", g_shape_fields[i]);
             }
+            /* domain_detected_services entries carry name, key and category. */
+            used += (size_t)snprintf(one + used, 1024 - used,
+                ",\"domain_detected_services\":{\"integrations\":[{\"%s\":{}}],\"services\":[{\"%s\":{}}]}",
+                g_shape_fields[i], g_shape_fields[i]);
             snprintf(one + used, 1024 - used, "}");
             g_shape_field = g_shape_fields[i];
             g_shape_field_rejected = 0;
@@ -6201,6 +6241,7 @@ void offline_run_tests(void) {
     RUN_TEST(test_offline_finder_and_domain);
     RUN_TEST(test_offline_priority3);
     RUN_TEST(test_offline_validate_new_options);
+    RUN_TEST(test_offline_batch_never_sends_await);
     RUN_TEST(test_offline_callback_url_requires_greylist);
     RUN_TEST(test_offline_s3_and_sftp_jobs);
     RUN_TEST(test_offline_bulk_jobs_reject_before_request);

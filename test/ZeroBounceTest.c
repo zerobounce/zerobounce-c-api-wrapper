@@ -455,6 +455,120 @@ void test_validate_response_reads_domain_info(void)
     json_object_put(j);
 }
 
+static ZBValidateResponse parse_validate_text(const char* text, json_object** keep)
+{
+    *keep = json_tokener_parse(text);
+    TEST_ASSERT_NOT_NULL_MESSAGE(*keep, text);
+    zb_shape_reset();
+    return zb_validate_response_from_json(*keep);
+}
+
+void test_validate_response_reads_domain_detected_services(void)
+{
+    json_object* j;
+    ZBValidateResponse r = parse_validate_text(
+        "{\"address\":\"a@example.com\",\"status\":\"valid\","
+        "\"domain_detected_services\":{"
+        "\"integrations\":[{\"name\":\"Stripe\",\"key\":\"stripe\",\"category\":\"Developer & Cloud\"}],"
+        "\"services\":[{\"name\":\"Miro\",\"key\":\"miro\",\"category\":\"Productivity\"},"
+        "{\"name\":\"Loom\",\"key\":\"loom\",\"category\":\"Productivity\"}]}}", &j);
+    TEST_ASSERT_NULL(zb_shape_error_field());
+    TEST_ASSERT_NOT_NULL(r.domain_detected_services);
+    TEST_ASSERT_EQUAL_INT(1, r.domain_detected_services->integrations.size);
+    TEST_ASSERT_EQUAL_STRING("stripe", r.domain_detected_services->integrations.data[0].key);
+    TEST_ASSERT_EQUAL_STRING("Developer & Cloud", r.domain_detected_services->integrations.data[0].category);
+    TEST_ASSERT_EQUAL_INT(2, r.domain_detected_services->services.size);
+    TEST_ASSERT_EQUAL_STRING("Loom", r.domain_detected_services->services.data[1].name);
+
+    /* to_string, compare and the deep copy walk the new object. */
+    char* text = zb_validate_response_to_string(&r);
+    TEST_ASSERT_NOT_NULL(text);
+    TEST_ASSERT_NOT_NULL(strstr(text, "domain_detected_services=ZBDomainDetectedServices{"));
+    TEST_ASSERT_NOT_NULL(strstr(text, "key='miro'"));
+    free(text);
+    ZBDomainDetectedServices* copy = zb_domain_detected_services_copy(r.domain_detected_services);
+    TEST_ASSERT_TRUE(copy != r.domain_detected_services);
+    TEST_ASSERT_EQUAL_INT(1, zb_domain_detected_services_compare(copy, r.domain_detected_services));
+    free(copy->services.data[0].key);
+    copy->services.data[0].key = strdup("other");
+    TEST_ASSERT_EQUAL_INT(0, zb_domain_detected_services_compare(copy, r.domain_detected_services));
+    zb_domain_detected_services_free(copy);
+    zb_validate_response_free(&r);
+    json_object_put(j);
+
+    /* Empty lists: present, with zero entries. */
+    r = parse_validate_text(
+        "{\"address\":\"a@example.com\",\"status\":\"valid\","
+        "\"domain_detected_services\":{\"integrations\":[],\"services\":[]}}", &j);
+    TEST_ASSERT_NULL(zb_shape_error_field());
+    TEST_ASSERT_NOT_NULL(r.domain_detected_services);
+    TEST_ASSERT_EQUAL_INT(0, r.domain_detected_services->integrations.size);
+    TEST_ASSERT_EQUAL_INT(0, r.domain_detected_services->services.size);
+    zb_validate_response_free(&r);
+    json_object_put(j);
+
+    /* null and absent both read as NULL. */
+    r = parse_validate_text(
+        "{\"address\":\"a@example.com\",\"status\":\"valid\",\"domain_detected_services\":null}", &j);
+    TEST_ASSERT_NULL(zb_shape_error_field());
+    TEST_ASSERT_NULL(r.domain_detected_services);
+    zb_validate_response_free(&r);
+    json_object_put(j);
+    r = parse_validate_text("{\"address\":\"a@example.com\",\"status\":\"valid\"}", &j);
+    TEST_ASSERT_NULL(zb_shape_error_field());
+    TEST_ASSERT_NULL(r.domain_detected_services);
+    text = zb_validate_response_to_string(&r);
+    TEST_ASSERT_NOT_NULL(strstr(text, "domain_detected_services=null"));
+    free(text);
+    zb_validate_response_free(&r);
+    json_object_put(j);
+}
+
+void test_validate_response_rejects_wrong_domain_detected_services_types(void)
+{
+    const char* bodies[] = {
+        "\"domain_detected_services\":\"x\"",
+        "\"domain_detected_services\":{\"integrations\":{}}",
+        "\"domain_detected_services\":{\"services\":[\"x\"]}",
+        "\"domain_detected_services\":{\"services\":[{\"name\":1}]}",
+    };
+    const char* fields[] = {
+        "domain_detected_services",
+        "domain_detected_services.integrations",
+        "domain_detected_services.services",
+        "name",
+    };
+    for (size_t i = 0; i < sizeof bodies / sizeof bodies[0]; i++) {
+        char text[256];
+        json_object* j;
+        snprintf(text, sizeof text, "{\"address\":\"a@example.com\",\"status\":\"valid\",%s}", bodies[i]);
+        ZBValidateResponse r = parse_validate_text(text, &j);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE(fields[i], zb_shape_error_field(), text);
+        zb_validate_response_free(&r);
+        json_object_put(j);
+    }
+    zb_shape_reset();
+}
+
+void test_validate_batch_deep_copies_domain_detected_services(void)
+{
+    const char* json =
+        "{\"email_batch\":[{\"address\":\"a@example.com\",\"status\":\"valid\","
+        "\"domain_detected_services\":{\"integrations\":[{\"name\":\"Stripe\",\"key\":\"stripe\","
+        "\"category\":\"Dev\"}],\"services\":[]}},"
+        "{\"address\":\"b@example.com\",\"status\":\"valid\"}],\"errors\":[]}";
+    json_object* j = json_tokener_parse(json);
+    ZBValidateBatchResponse parsed = zb_validate_batch_response_from_json(j);
+    json_object_put(j);  // the batch result holds its own copies
+    TEST_ASSERT_EQUAL_size_t(2, parsed.email_batch.size);
+    TEST_ASSERT_NOT_NULL(parsed.email_batch.data[0].domain_detected_services);
+    TEST_ASSERT_EQUAL_STRING("stripe",
+        parsed.email_batch.data[0].domain_detected_services->integrations.data[0].key);
+    TEST_ASSERT_NULL(parsed.email_batch.data[1].domain_detected_services);
+    validate_response_vector_free(&parsed.email_batch);
+    validate_error_vector_free(&parsed.errors);
+}
+
 void test_validate_response_to_string_includes_every_field(void)
 {
     // One distinct value per member, so a field left out of the format
@@ -1551,6 +1665,9 @@ int main(void)
     RUN_TEST(test_sub_status_ai_agent_mailbox_parsed_from_response);
     RUN_TEST(test_sub_status_unknown_falls_back_to_none);
     RUN_TEST(test_validate_response_reads_domain_info);
+    RUN_TEST(test_validate_response_reads_domain_detected_services);
+    RUN_TEST(test_validate_response_rejects_wrong_domain_detected_services_types);
+    RUN_TEST(test_validate_batch_deep_copies_domain_detected_services);
     RUN_TEST(test_validate_response_to_string_includes_every_field);
     RUN_TEST(test_validate_response_reads_greylist_message);
     RUN_TEST(test_validate_batch_copies_domain_info_and_message);
