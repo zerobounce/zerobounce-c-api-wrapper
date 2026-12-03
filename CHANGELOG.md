@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-03
+
 ### Upgrading
 
 - **Source compatible, binary layout changed:** `ZBValidateOptions` (`await_domain_info` appended) and `ZBValidateResponse` (`domain_detected_services` appended) each grew, so a shared library (`.so`, `.dylib`, `.dll`) or binary built against the 3.2.0 headers must be rebuilt (a `FetchContent` build always is).
@@ -368,7 +370,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release: `get_credits`, `get_api_usage`, `validate_email`, `validate_email_batch`, bulk and AI-scoring file functions, and `get_activity_data`.
 
-[Unreleased]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.2.0...HEAD
+[Unreleased]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.3.0...HEAD
+[3.3.0]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.0.1...v3.1.0
 [3.0.1]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.0.0...v3.0.1
