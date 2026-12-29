@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrading
+
+- **Source compatible, binary layout changed:** `ZBActivityDataResponse` grew a field at the end, so a program built against the 3.3.0 headers must be rebuilt.
+
+### Added
+
+- `ZBActivityDataResponse.active_in_days_text`: the activity day count as the API sent it, such as `"180"` or `"365+"` (the API caps the count; `active_in_days` is 365 for it), `""` for none. Printed by `zb_activity_data_response_to_string`, compared by `compare_zb_activity_data_response` and freed by `zb_activity_data_response_free`.
+
 ## [3.3.0] - 2026-12-03
 
 ### Upgrading

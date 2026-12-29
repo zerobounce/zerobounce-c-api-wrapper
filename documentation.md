@@ -168,6 +168,7 @@ char* email = "valid@example.com";    // Subscriber email address
 
 get_activity_data(zb, email, on_success_activity_data, on_error);
 ```
+The API caps the day count and answers `"365+"`: `active_in_days` is then 365, and `active_in_days_text` keeps the API's text (`zb_activity_data_response_free` frees it).
 
 ##### The sendfile API allows user to send a file for bulk email validation
 ```c

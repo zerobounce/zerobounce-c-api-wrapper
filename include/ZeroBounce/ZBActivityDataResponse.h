@@ -11,8 +11,11 @@
  */
 typedef struct {
     bool found;
+    /** The day count, -1 for none. The API caps it and answers "365+", which is 365 here. */
     int active_in_days;
     char* error;
+    /** active_in_days as the API sent it, such as "180" or "365+"; "" for none. */
+    char* active_in_days_text;
 } ZBActivityDataResponse;
 
 /**

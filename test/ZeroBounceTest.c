@@ -1481,7 +1481,7 @@ void test_small_response_types_free_present_and_missing(void)
         "{\"success\":true,\"message\":\"done\",\"file_name\":\"n.csv\",\"file_id\":\"id1\","
         "\"error_reason\":\"er\",\"upload_date\":\"d\",\"file_status\":\"Complete\","
         "\"complete_percentage\":\"100%\",\"file_phase_2_status\":\"p\",\"return_url\":\"u\","
-        "\"found\":true,\"active_in_days\":\"30\",\"error\":\"e\",\"email\":\"a@b.c\",\"score\":\"4\"}",
+        "\"found\":true,\"active_in_days\":\"365+\",\"error\":\"e\",\"email\":\"a@b.c\",\"score\":\"4\"}",
         "{\"file_status\":\"x\"}",
         "{\"message\":[\"a\",\"b\"],\"success\":false}",
     };
@@ -1505,13 +1505,24 @@ void test_small_response_types_free_present_and_missing(void)
             TEST_ASSERT_EQUAL_STRING("done", get.message);
             TEST_ASSERT_EQUAL_STRING("", get.local_file_path);
             TEST_ASSERT_EQUAL_STRING("id1", del.file_id);
-            TEST_ASSERT_EQUAL_INT(30, activity.active_in_days);
+            /* The live API caps the count. */
+            TEST_ASSERT_EQUAL_INT(365, activity.active_in_days);
+            TEST_ASSERT_EQUAL_STRING("365+", activity.active_in_days_text);
+            char *printed = zb_activity_data_response_to_string(&activity);
+            TEST_ASSERT_NOT_NULL(strstr(printed, "active_in_days_text='365+'"));
+            free(printed);
+            ZBActivityDataResponse by_position = {true, 365, "e"};
+            TEST_ASSERT_EQUAL_INT(0, compare_zb_activity_data_response(&activity, &by_position));
+            printed = zb_activity_data_response_to_string(&by_position);
+            TEST_ASSERT_NOT_NULL(strstr(printed, "active_in_days_text=''"));
+            free(printed);
             TEST_ASSERT_EQUAL_STRING("a@b.c", score.email);
         } else {
             TEST_ASSERT_EQUAL_STRING("", send.file_id);
             TEST_ASSERT_EQUAL_STRING("", del.file_name);
             TEST_ASSERT_EQUAL_STRING("", score.email);
             TEST_ASSERT_EQUAL_INT(-1, activity.active_in_days);
+            TEST_ASSERT_EQUAL_STRING("", activity.active_in_days_text);
         }
 
         zb_send_file_response_free(&send);
@@ -1527,6 +1538,7 @@ void test_small_response_types_free_present_and_missing(void)
         TEST_ASSERT_NULL(get.local_file_path);
         TEST_ASSERT_NULL(del.file_id);
         TEST_ASSERT_NULL(activity.error);
+        TEST_ASSERT_NULL(activity.active_in_days_text);
         TEST_ASSERT_NULL(score.email);
 
         /* Twice is fine. */
