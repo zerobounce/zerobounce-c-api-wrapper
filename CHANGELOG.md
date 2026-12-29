@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-29
+
 ### Upgrading
 
 - **Source compatible, binary layout changed:** `ZBActivityDataResponse` grew a field at the end, so a program built against the 3.3.0 headers must be rebuilt.
@@ -378,7 +380,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release: `get_credits`, `get_api_usage`, `validate_email`, `validate_email_batch`, bulk and AI-scoring file functions, and `get_activity_data`.
 
-[Unreleased]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.3.0...HEAD
+[Unreleased]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.4.0...HEAD
+[3.4.0]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.0.1...v3.1.0
