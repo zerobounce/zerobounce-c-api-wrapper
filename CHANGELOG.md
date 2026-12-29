@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Each thread that called the SDK leaked one small copy of the API key when it ended. The copy, used to keep the key out of error messages, now lives in memory that is released with the thread.
+
 ## [3.4.1] - 2026-12-29
 
 ### Security

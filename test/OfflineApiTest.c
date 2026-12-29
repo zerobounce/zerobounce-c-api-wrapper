@@ -2042,6 +2042,32 @@ void test_offline_message_only_finder_answers_are_errors_whatever_the_value(void
     TEST_ASSERT_TRUE(g_success_called);
 }
 
+/* The thread's copy of the key sits in a fixed buffer, or on the heap when it
+   does not fit: every length is masked in full, in any order of keys. */
+void test_offline_redaction_key_lengths(void) {
+    static const size_t lengths[] = {32, 255, 256, 400, 1, 400, 255, 8};
+    char key[401];
+    char text[512];
+    for (size_t i = 0; i < sizeof(lengths) / sizeof(lengths[0]); i++) {
+        for (size_t k = 0; k < lengths[i]; k++) {
+            key[k] = "QXZJ7"[(k + i) % 5];
+        }
+        key[lengths[i]] = '\0';
+        snprintf(text, sizeof(text), "before %s after", key);
+        zb_set_redaction_key(key);
+        zb_set_redaction_key(key);
+        ZBErrorResponse error = parse_error(text);
+        TEST_ASSERT_EQUAL_INT(1, (int)error.errors.size);
+        TEST_ASSERT_EQUAL_STRING("before REDACTED after", error.errors.data[0]);
+        zb_error_response_free(&error);
+    }
+    /* Once forgotten, the last key is ordinary text. */
+    zb_set_redaction_key(NULL);
+    ZBErrorResponse plain = parse_error(text);
+    TEST_ASSERT_EQUAL_STRING(text, plain.errors.data[0]);
+    zb_error_response_free(&plain);
+}
+
 typedef struct {
     int index;
     char echo[64];
@@ -6270,6 +6296,7 @@ void offline_run_tests(void) {
     RUN_TEST(test_offline_double_error_prefix);
     RUN_TEST(test_offline_batch_account_error);
     RUN_TEST(test_offline_batch_partial);
+    RUN_TEST(test_offline_redaction_key_lengths);
     RUN_TEST(test_offline_concurrent_clients);
     RUN_TEST(test_offline_dead_key_is_an_error);
     RUN_TEST(test_offline_bare_message_is_a_result_where_the_api_means_one);

@@ -51,16 +51,26 @@ ZBErrorResponse parse_error(const char* error) {
  * by the key check every public call runs first (zb_set_redaction_key), so that
  * every error built below has it taken out without each path carrying the
  * client around. Kept until the next call on the thread replaces it.
+ *
+ * It points at zb_tls_api_key_buffer, which goes away with the thread: a heap
+ * copy would leak when a thread ends, as nothing runs then to free it. Only a
+ * key too long for the buffer (ZeroBounce's have 32 characters) is on the heap.
  */
 static _Thread_local char *zb_tls_api_key = NULL;
+static _Thread_local char zb_tls_api_key_buffer[256];
+
+/* Overwrites a secret's bytes in a way that is not optimised away. */
+static void zb_wipe(char *secret) {
+    volatile char *p = secret;
+    size_t n = strlen(secret);
+    while (n--) {
+        *p++ = 0;
+    }
+}
 
 void zb_secure_free(char *secret) {
     if (secret) {
-        volatile char *p = secret;
-        size_t n = strlen(secret);
-        while (n--) {
-            *p++ = 0;
-        }
+        zb_wipe(secret);
         free(secret);
     }
 }
@@ -84,11 +94,7 @@ char *zb_secure_realloc(char *old, size_t new_size) {
 
 void zb_secure_curl_free(char *secret) {
     if (secret) {
-        volatile char *p = secret;
-        size_t n = strlen(secret);
-        while (n--) {
-            *p++ = 0;
-        }
+        zb_wipe(secret);
         curl_free(secret);
     }
 }
@@ -97,8 +103,22 @@ void zb_set_redaction_key(const char *api_key) {
     if (zb_tls_api_key && api_key && strcmp(zb_tls_api_key, api_key) == 0) {
         return;
     }
-    zb_secure_free(zb_tls_api_key);
-    zb_tls_api_key = (api_key && api_key[0]) ? strdup(api_key) : NULL;
+    if (zb_tls_api_key == zb_tls_api_key_buffer) {
+        zb_wipe(zb_tls_api_key_buffer);
+    } else {
+        zb_secure_free(zb_tls_api_key);
+    }
+    zb_tls_api_key = NULL;
+    if (!api_key || !api_key[0]) {
+        return;
+    }
+    size_t size = strlen(api_key) + 1;
+    if (size <= sizeof(zb_tls_api_key_buffer)) {
+        memcpy(zb_tls_api_key_buffer, api_key, size);
+        zb_tls_api_key = zb_tls_api_key_buffer;
+    } else {
+        zb_tls_api_key = strdup(api_key);
+    }
 }
 
 /*
