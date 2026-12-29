@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- The bundled libcurl (FetchContent) moves from 8.23.0 to 8.24.0, pinned to the commit the `curl-8_24_0` tag points at (`e84766b621302deca6061aa5687a24e73bfaabbe`). curl's [vulnerability table](https://curl.se/docs/vulnerabilities.html) lists 19 advisories that affect 8.23.0 and are fixed by 8.24.0: 5 Medium and 14 Low, 1 of the Low ones in the curl command-line tool only. None is known to be reachable through this SDK: they need features it does not use, such as redirects, shared TLS sessions, certificate-status checks, client certificates or other TLS backends.
+
+### Changed
+
+- With curl 8.24.0 on OpenSSL (Linux and macOS), a server certificate must list its host name as a Subject Alternative Name: curl no longer falls back to the certificate's Common Name. This can only matter if you point the SDK at a server or proxy of your own.
+- curl 8.24.0 removed NTLM, so `CMakeLists.txt` no longer sets `CURL_ENABLE_NTLM`. It was already off.
+
+### Fixed
+
+- `validate_email_batch` and `validate_email_batch_with_options` leaked the request URL and any part of the response already received when the request itself failed (no connection, a timeout, a response cut short or over the size limit).
+
 ## [3.4.0] - 2026-12-29
 
 ### Upgrading

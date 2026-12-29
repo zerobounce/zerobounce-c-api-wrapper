@@ -2654,7 +2654,7 @@ void validate_email_batch_with_options(
         json_object_put(payload);
         if (!zb_mock_perform(&response_data, &http_code, NULL)) {
             if (error_callback) error_callback(parse_error("Mock request failed"));
-            return;
+            goto cleanup;
         }
     } else {
         CURL* curl = curl_easy_init();
@@ -2664,7 +2664,7 @@ void validate_email_batch_with_options(
             }
             curl_easy_cleanup(curl);
             json_object_put(payload);
-            return;
+            goto cleanup;
         }
 
         curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, "POST");
@@ -2688,7 +2688,7 @@ void validate_email_batch_with_options(
 
             curl_easy_cleanup(curl);
             curl_slist_free_all(headers);
-            return;
+            goto cleanup;
         }
 
         http_code = get_http_code(curl);
