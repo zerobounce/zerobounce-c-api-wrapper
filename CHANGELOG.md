@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.1] - 2026-12-29
+
 ### Security
 
 - The bundled libcurl (FetchContent) moves from 8.23.0 to 8.24.0, pinned to the commit the `curl-8_24_0` tag points at (`e84766b621302deca6061aa5687a24e73bfaabbe`). curl's [vulnerability table](https://curl.se/docs/vulnerabilities.html) lists 19 advisories that affect 8.23.0 and are fixed by 8.24.0: 5 Medium and 14 Low, 1 of the Low ones in the curl command-line tool only. None is known to be reachable through this SDK: they need features it does not use, such as redirects, shared TLS sessions, certificate-status checks, client certificates or other TLS backends.
@@ -393,7 +395,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release: `get_credits`, `get_api_usage`, `validate_email`, `validate_email_batch`, bulk and AI-scoring file functions, and `get_activity_data`.
 
-[Unreleased]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.4.0...HEAD
+[Unreleased]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.4.1...HEAD
+[3.4.1]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.4.0...v3.4.1
 [3.4.0]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.1.0...v3.2.0
