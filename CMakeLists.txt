@@ -25,15 +25,13 @@ FetchContent_Declare(
   GIT_REPOSITORY https://github.com/json-c/json-c.git
   GIT_TAG aa716cd8d663c976b99b0f30f102ee1d8ef63146 # json-c-0.19-20260627
 )
-# Download and build libcurl 8.23.0, pinned to the commit the curl-8_23_0 tag
-# points at. NTLM stays off to avoid weak DES crypto in CodeQL/security scans:
-# since curl 8.20 it is opt-in through CURL_ENABLE_NTLM.
+# Download and build libcurl 8.24.0, pinned to the commit the curl-8_24_0 tag
+# points at.
 FetchContent_Declare(
   libcurl
   GIT_REPOSITORY https://github.com/curl/curl.git
-  GIT_TAG 3163ec065643ba20709f190111f42c3e1fe95273 # curl-8_23_0
+  GIT_TAG e84766b621302deca6061aa5687a24e73bfaabbe # curl-8_24_0
 )
-set(CURL_ENABLE_NTLM OFF CACHE BOOL "Enable NTLM support")
 set(CURL_DISABLE_TESTS ON CACHE BOOL "" FORCE)
 # Since curl 8.13, CURL_USE_LIBPSL=ON (its default) fails the configure when
 # libpsl is not installed; libpsl only checks cookie domains.
@@ -51,7 +49,7 @@ set(ENABLE_CURL_MANUAL OFF CACHE BOOL "Build the man page for curl and enable it
 # Homebrew libssh2 built against another OpenSSL from mixing two OpenSSL
 # versions into one link. Compression is not requested (no
 # CURLOPT_ACCEPT_ENCODING), and HTTP/2 was never enabled on purpose: curl 8.0.1
-# left nghttp2 off by default, while 8.23 picks it up when it is installed.
+# left nghttp2 off by default, while newer versions pick it up when it is installed.
 # These are cache defaults rather than FORCE, so a -D on the command line or a
 # parent project's own setting still wins.
 set(CURL_ZLIB OFF CACHE STRING "Build curl with ZLIB support (AUTO, ON or OFF)")
