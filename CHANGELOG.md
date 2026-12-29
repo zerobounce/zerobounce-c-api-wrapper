@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.2] - 2026-12-30
+
 ### Fixed
 
 - Each thread that called the SDK leaked one small copy of the API key when it ended. The copy, used to keep the key out of error messages, now lives in memory that is released with the thread.
@@ -399,7 +401,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release: `get_credits`, `get_api_usage`, `validate_email`, `validate_email_batch`, bulk and AI-scoring file functions, and `get_activity_data`.
 
-[Unreleased]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.4.1...HEAD
+[Unreleased]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.4.2...HEAD
+[3.4.2]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.4.1...v3.4.2
 [3.4.1]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.4.0...v3.4.1
 [3.4.0]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/zerobounce/zerobounce-c-api-wrapper/compare/v3.2.0...v3.3.0
